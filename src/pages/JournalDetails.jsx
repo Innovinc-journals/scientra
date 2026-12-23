@@ -86,13 +86,16 @@ export default function JournalDetails() {
                 </div>
                 
                 <div className="md:w-[25%] flex justify-center md:justify-end shrink-0 w-full">
-                  <div className="w-36 h-48 rounded-r-xl overflow-hidden bg-gray-50 border border-gray-200/70 shadow-lg relative transform hover:rotate-1 hover:scale-102 transition-all duration-500 flex items-center justify-center shrink-0">
+                  <div className="w-full max-w-[180px] min-h-[10rem] rounded-r-xl overflow-hidden bg-gray-50 border border-gray-200/70 shadow-lg relative transform hover:rotate-1 hover:scale-102 transition-all duration-500 flex items-center justify-center shrink-0">
                     <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-black/10 to-transparent border-r border-black/5 z-10"></div>
                     {journal.coverImage ? (
                       <img 
                         src={journal.coverImage} 
                         alt={`${journal.title} Cover`}
-                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                        className="w-full h-auto max-h-64 object-contain"
                       />
                     ) : (
                       <div className="p-4 text-center">

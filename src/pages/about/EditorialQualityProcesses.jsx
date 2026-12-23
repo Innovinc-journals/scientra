@@ -1,9 +1,25 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Activity, ShieldCheck, Users, Gavel, FileEdit, Database } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Card, CardContent } from '../../components/ui/Card'
+import { api } from '../../api/apiClient'
+import { SafeMarkdown } from '../../utils/safeMarkdown'
 
 export default function EditorialQualityProcesses() {
+  const [policy, setPolicy] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    api.policies
+      .getBySlug('editorial-policy')
+      .then((data) => {
+        if (alive && data?.content_markdown) setPolicy(data)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
   const steps = [
     {
       step: "1. Initial Screening",
@@ -65,19 +81,23 @@ export default function EditorialQualityProcesses() {
               </div>
             </div>
 
-            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-6 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-200 before:to-transparent">
-              {steps.map((item, idx) => (
-                <div key={idx} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-full border-4 border-white bg-primary-50 text-primary-600 shadow-sm z-10 shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
-                    {item.icon}
+            {policy ? (
+              <SafeMarkdown content={policy.content_markdown} />
+            ) : (
+              <div className="space-y-6 relative before:absolute before:inset-0 before:ml-6 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-200 before:to-transparent">
+                {steps.map((item, idx) => (
+                  <div key={idx} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full border-4 border-white bg-primary-50 text-primary-600 shadow-sm z-10 shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
+                      {item.icon}
+                    </div>
+                    <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl border border-gray-100 bg-white shadow-sm hover:shadow-md transition-shadow">
+                      <h3 className="font-bold text-navy-950 text-lg mb-1">{item.step}</h3>
+                      <p className="text-gray-600 text-sm">{item.desc}</p>
+                    </div>
                   </div>
-                  <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl border border-gray-100 bg-white shadow-sm hover:shadow-md transition-shadow">
-                    <h3 className="font-bold text-navy-950 text-lg mb-1">{item.step}</h3>
-                    <p className="text-gray-600 text-sm">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
           </CardContent>
         </Card>

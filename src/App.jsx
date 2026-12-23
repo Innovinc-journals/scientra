@@ -56,7 +56,6 @@ import AdminManuscripts from './pages/admin/AdminManuscripts'
 import AdminManuscriptDetail from './pages/admin/AdminManuscriptDetail'
 import AdminProduction from './pages/admin/AdminProduction'
 import AdminInquiries from './pages/admin/AdminInquiries'
-import AdminApcWaivers from './pages/admin/AdminApcWaivers'
 import AdminSettings from './pages/admin/AdminSettings'
 import AdminCatalog from './pages/admin/AdminCatalog'
 
@@ -170,7 +169,6 @@ function App() {
           <Route path="manuscripts" element={<AdminManuscripts />} />
           <Route path="manuscripts/:manuscriptId" element={<AdminManuscriptDetail />} />
           <Route path="production" element={<AdminProduction />} />
-          <Route path="apc-waivers" element={<AdminApcWaivers />} />
           <Route
             path="employees"
             element={
@@ -211,6 +209,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>
     </>

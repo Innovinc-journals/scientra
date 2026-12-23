@@ -301,12 +301,21 @@ export default function Home() {
             {journals.slice(0, 6).map((journal) => (
               <Link key={journal.id} to={`/journals/${journal.id}`} className="group block h-full">
                 <div className="bg-[#f8fafc] rounded-2xl border border-gray-100 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)] hover:shadow-xl hover:border-primary-300/70 transition-all duration-300 flex flex-col h-full overflow-hidden relative">
-                  <div className="h-48 overflow-hidden relative shrink-0">
-                    <img 
-                      src={journal.coverImage} 
-                      alt={journal.title} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
+                  <div className="aspect-[16/10] w-full overflow-hidden relative shrink-0 bg-gradient-to-br from-navy-900 to-navy-950">
+                    {journal.coverImage ? (
+                      <img
+                        src={journal.coverImage}
+                        alt={journal.title}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-6">
+                        <BookOpen className="w-12 h-12 text-primary-400/60" />
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/20 to-transparent"></div>
                     <span className="absolute top-4 left-4 bg-navy-950/80 text-primary-400 backdrop-blur-md border border-white/10 text-[10px] font-bold uppercase tracking-wider py-1 px-3 rounded-md">
                       {journal.category}

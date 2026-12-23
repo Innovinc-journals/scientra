@@ -1,9 +1,25 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Copyright, CheckCircle2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Card, CardContent } from '../../components/ui/Card'
+import { api } from '../../api/apiClient'
+import { SafeMarkdown } from '../../utils/safeMarkdown'
 
 export default function CopyrightStatement() {
+  const [policy, setPolicy] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    api.policies
+      .getBySlug('copyright-statement')
+      .then((data) => {
+        if (alive && data?.content_markdown) setPolicy(data)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
   const policies = [
     {
       title: "Copyright Retention",
@@ -52,19 +68,23 @@ export default function CopyrightStatement() {
               </div>
             </div>
 
-            <div className="space-y-6">
-              {policies.map((policy, idx) => (
-                <div key={idx} className="flex gap-4">
-                  <div className="shrink-0 mt-1">
-                    <CheckCircle2 className="w-6 h-6 text-primary-600" />
+            {policy ? (
+              <SafeMarkdown content={policy.content_markdown} />
+            ) : (
+              <div className="space-y-6">
+                {policies.map((policyItem, idx) => (
+                  <div key={idx} className="flex gap-4">
+                    <div className="shrink-0 mt-1">
+                      <CheckCircle2 className="w-6 h-6 text-primary-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-navy-950">{policyItem.title}</h3>
+                      <p className="text-gray-700 leading-relaxed mt-1">{policyItem.desc}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-navy-950">{policy.title}</h3>
-                    <p className="text-gray-700 leading-relaxed mt-1">{policy.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

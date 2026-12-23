@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ChevronRight } from 'lucide-react'
+import { Search, ChevronRight, BookOpen } from 'lucide-react'
 import { Input } from '../components/ui/Input'
 import { api } from '../api/apiClient'
 import { ALPHABET, formatArticleDate, getFirstLetter } from '../utils/journalUtils'
@@ -189,12 +189,19 @@ export default function Journals() {
                 className="flex flex-col sm:flex-row gap-6 bg-white border border-gray-100 p-6 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group"
               >
                 <Link to={`/journals/${journal.id}`} className="shrink-0 flex items-center justify-center sm:justify-start">
-                  <div className="w-28 h-36 rounded-xl overflow-hidden bg-gray-50 border border-gray-200/60 shadow-sm relative">
-                    <img
-                      src={journal.coverImage}
-                      alt={journal.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                  <div className="w-full sm:w-40 min-h-[7rem] max-h-48 rounded-xl overflow-hidden bg-gradient-to-br from-navy-900 to-navy-950 border border-gray-200/60 shadow-sm relative flex items-center justify-center">
+                    {journal.coverImage ? (
+                      <img
+                        src={journal.coverImage}
+                        alt={journal.title}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                        className="w-full h-auto max-h-48 object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <BookOpen className="w-8 h-8 text-primary-400/70" />
+                    )}
                   </div>
                 </Link>
                 <div className="flex flex-col flex-grow">

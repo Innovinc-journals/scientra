@@ -17,6 +17,10 @@ const ARTICLE_TYPES = [
   'PERSPECTIVE',
 ]
 
+function countWords(text = '') {
+  return text.trim().split(/\s+/).filter(Boolean).length
+}
+
 function splitFullName(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return { first_name: '', last_name: '' }
@@ -146,9 +150,13 @@ export default function AuthorSubmit() {
   const validateStep1 = () => {
     if (!formData.journalId) return 'Please select a target journal.'
     const t = formData.title.trim()
-    if (t.length < 5 || t.length > 500) return 'Manuscript title must be between 5 and 500 characters.'
+    if (!t) return 'Please enter the full title of the manuscript.'
     const abs = formData.abstract.trim()
-    if (abs.length < 20 || abs.length > 100000) return 'Abstract must be at least 20 characters.'
+    const abstractWords = countWords(abs)
+    if (!abs) return 'Please enter the manuscript abstract.'
+    if (abstractWords > 300) {
+      return `Abstract must not exceed 300 words (currently ${abstractWords} words).`
+    }
     if (coAuthors.length < 1 || coAuthors.length > 100) return 'Please include between 1 and 100 authors.'
 
     const emails = new Set()
@@ -246,7 +254,11 @@ export default function AuthorSubmit() {
         navigate('/dashboard/submissions', { replace: true })
       }
     } catch (err) {
-      setError(toApiError(err).message)
+      const apiErr = toApiError(err)
+      const fieldDetails = apiErr.fieldErrors
+        .map((fe) => (fe.field ? `${fe.field}: ${fe.message}` : fe.message))
+        .join('; ')
+      setError(fieldDetails ? `${apiErr.message} (${fieldDetails})` : apiErr.message)
     } finally {
       setIsSubmitting(false)
     }
@@ -462,9 +474,7 @@ export default function AuthorSubmit() {
                   <input
                     type="text"
                     required
-                    minLength={5}
-                    maxLength={500}
-                    placeholder="Enter the full title of the manuscript (5–500 characters)"
+                    placeholder="Enter the full title of the manuscript"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none text-sm font-medium text-navy-900"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -472,12 +482,20 @@ export default function AuthorSubmit() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-navy-900 mb-1.5">Abstract *</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-sm font-semibold text-navy-900">Abstract *</label>
+                    <span
+                      className={`text-xs font-semibold ${
+                        countWords(formData.abstract) > 300 ? 'text-red-600' : 'text-gray-500'
+                      }`}
+                    >
+                      {countWords(formData.abstract)} / 300 words
+                    </span>
+                  </div>
                   <textarea
                     required
                     rows="5"
-                    minLength={20}
-                    placeholder="Paste the manuscript abstract here (minimum 20 characters)..."
+                    placeholder="Paste the Manuscript abstract here (Maximum of 300 Words)"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none text-sm text-navy-900 resize-none"
                     value={formData.abstract}
                     onChange={(e) => setFormData({ ...formData, abstract: e.target.value })}

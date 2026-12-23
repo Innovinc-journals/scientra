@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Layers, BookOpen, Plus } from 'lucide-react'
+import { Layers, BookOpen, Plus, Hash } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { FormError, FormNotice } from '../../components/auth/AuthCard'
 import { api } from '../../api/apiClient'
@@ -7,6 +7,7 @@ import { toApiError } from '../../api/errors'
 
 export default function AdminCatalog() {
   const [categories, setCategories] = useState([])
+  const [journals, setJournals] = useState([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -19,14 +20,20 @@ export default function AdminCatalog() {
   })
   const [creatingCat, setCreatingCat] = useState(false)
 
-  // Journal creation state (omit id — backend generates it; ISSN required in 1234-567X format)
+  // Journal creation state (omit id — backend generates it; ISSN omitted for now)
   const [journalForm, setJournalForm] = useState({
     category_id: '',
     title: '',
-    issn: '',
     description: '',
   })
   const [creatingJournal, setCreatingJournal] = useState(false)
+
+  // Update ISSN / Identifiers on existing journal
+  const [identForm, setIdentForm] = useState({
+    journal_id: '',
+    issn: '',
+  })
+  const [updatingIdent, setUpdatingIdent] = useState(false)
 
   const loadCategories = () => {
     api.categories
@@ -40,8 +47,24 @@ export default function AdminCatalog() {
       .catch(() => {})
   }
 
+  const loadJournals = () => {
+    api.journals
+      .getAll({ page_size: 100 })
+      .then((list) => {
+        setJournals(list || [])
+        if (list?.length && !identForm.journal_id) {
+          setIdentForm({
+            journal_id: list[0].id,
+            issn: list[0].issn || '',
+          })
+        }
+      })
+      .catch(() => {})
+  }
+
   useEffect(() => {
     loadCategories()
+    loadJournals()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -71,24 +94,47 @@ export default function AdminCatalog() {
     e.preventDefault()
     setError('')
     setNotice('')
-    if (!/^\d{4}-\d{3}[\dX]$/.test(journalForm.issn.trim())) {
-      setError('Journal creation requires a valid ISSN in 1234-567X format.')
-      return
-    }
     setCreatingJournal(true)
     try {
       const created = await api.admin.createJournal({
         category_id: journalForm.category_id,
         title: journalForm.title.trim(),
-        issn: journalForm.issn.trim(),
         description: journalForm.description.trim(),
       })
-      setJournalForm((prev) => ({ ...prev, title: '', issn: '', description: '' }))
+      setJournalForm((prev) => ({ ...prev, title: '', description: '' }))
       setNotice(`Journal "${created?.title || journalForm.title}" created (ID: ${created?.id || 'generated'}).`)
+      loadJournals()
     } catch (err) {
       setError(toApiError(err).message)
     } finally {
       setCreatingJournal(false)
+    }
+  }
+
+  const handleUpdateIdentifiers = async (e) => {
+    e.preventDefault()
+    setError('')
+    setNotice('')
+    if (!identForm.journal_id) {
+      setError('Please select a journal.')
+      return
+    }
+    const trimmedIssn = identForm.issn.trim()
+    if (trimmedIssn && !/^\d{4}-\d{3}[\dX]$/.test(trimmedIssn)) {
+      setError('ISSN must be in 1234-567X format (or leave blank to clear).')
+      return
+    }
+    setUpdatingIdent(true)
+    try {
+      await api.admin.updateJournalIdentifiers(identForm.journal_id, {
+        issn: trimmedIssn || null,
+      })
+      setNotice(`Updated ISSN for "${identForm.journal_id}".`)
+      loadJournals()
+    } catch (err) {
+      setError(toApiError(err).message)
+    } finally {
+      setUpdatingIdent(false)
     }
   }
 
@@ -206,22 +252,6 @@ export default function AdminCatalog() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">ISSN * (Format: 1234-567X)</label>
-            <input
-              type="text"
-              required
-              pattern="\d{4}-\d{3}[\dX]"
-              value={journalForm.issn}
-              onChange={(e) => setJournalForm({ ...journalForm, issn: e.target.value })}
-              placeholder="1234-567X"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm font-mono text-navy-900"
-            />
-            <p className="text-[11px] text-gray-500 mt-1">
-              A registered ISSN in 1234-567X format is currently required by the backend contract. If a journal is awaiting its ISSN, register it after the ISSN is assigned.
-            </p>
-          </div>
-
-          <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Description *</label>
             <textarea
               rows={3}
@@ -239,6 +269,50 @@ export default function AdminCatalog() {
           </Button>
         </form>
       </div>
+
+      {/* Update Journal ISSN later */}
+      <form onSubmit={handleUpdateIdentifiers} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
+          <Hash className="w-5 h-5 text-primary-600" />
+          <h3 className="text-lg font-bold text-navy-950">Update Journal ISSN</h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Journal *</label>
+            <select
+              required
+              value={identForm.journal_id}
+              onChange={(e) => {
+                const selected = journals.find((j) => j.id === e.target.value)
+                setIdentForm({ journal_id: e.target.value, issn: selected?.issn || '' })
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-navy-900"
+            >
+              <option value="" disabled>
+                -- Select Journal --
+              </option>
+              {journals.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.title} {j.issn ? `(${j.issn})` : '(No ISSN)'}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">ISSN (Format: 1234-567X)</label>
+            <input
+              type="text"
+              value={identForm.issn}
+              onChange={(e) => setIdentForm({ ...identForm, issn: e.target.value })}
+              placeholder="1234-567X"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm font-mono text-navy-900"
+            />
+          </div>
+        </div>
+        <Button type="submit" disabled={updatingIdent}>
+          {updatingIdent ? 'Saving ISSN...' : 'Save Journal ISSN'}
+        </Button>
+      </form>
     </div>
   )
 }

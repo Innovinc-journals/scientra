@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   Layers,
   MessageSquare,
-  DollarSign,
   AlertCircle,
   ArrowRight,
 } from 'lucide-react'
@@ -152,20 +151,6 @@ export default function AdminDashboard() {
           </p>
         </Link>
 
-        <Link
-          to="/admin/apc-waivers"
-          className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm hover:border-primary-400 transition-all group"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <DollarSign className="w-5 h-5" />
-            </div>
-            <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-primary-600 group-hover:translate-x-0.5 transition-all" />
-          </div>
-          <h3 className="font-bold text-navy-950">APC Waiver Requests</h3>
-          <p className="text-xs text-gray-500 mt-1">Review and approve or reject author APC waiver requests.</p>
-        </Link>
-
         {isSuperAdmin && (
           <>
             <Link
@@ -221,7 +206,7 @@ export default function AdminDashboard() {
                 <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-primary-600 group-hover:translate-x-0.5 transition-all" />
               </div>
               <h3 className="font-bold text-navy-950">Categories &amp; Journals</h3>
-              <p className="text-xs text-gray-500 mt-1">Create new academic domains and ISSN-registered journals.</p>
+              <p className="text-xs text-gray-500 mt-1">Create new academic domains and journals.</p>
             </Link>
           </>
         )}

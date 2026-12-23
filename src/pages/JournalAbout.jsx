@@ -1,10 +1,12 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useParams, Link, useOutletContext, Navigate } from 'react-router-dom'
 import { ChevronRight, Info, Target, Users, BookOpen, Lock, ShieldCheck, Mail } from 'lucide-react'
 import { journalPath } from '../utils/journalUtils'
 import { cn } from '../utils/cn'
 import { motion } from 'framer-motion'
 import Editors from './Editors'
+import { api } from '../api/apiClient'
+import { SafeMarkdown } from '../utils/safeMarkdown'
 
 const ABOUT_MENU = [
   { id: 'mission-and-scope', label: 'Mission and scope', icon: <Target className="w-4 h-4" /> },
@@ -16,9 +18,42 @@ const ABOUT_MENU = [
   { id: 'contact', label: 'Contact', icon: <Mail className="w-4 h-4" /> },
 ]
 
+const POLICY_SLUG_MAP = {
+  'open-access-statement': 'open-access-statement',
+  'copyright-statement': 'copyright-statement',
+  'editorial-quality-processes': 'editorial-policy',
+}
+
 export default function JournalAbout() {
   const { journalId, aboutId } = useParams()
   const { journal } = useOutletContext()
+  const [policy, setPolicy] = useState(null)
+  const [loadingPolicy, setLoadingPolicy] = useState(false)
+
+  const policySlug = POLICY_SLUG_MAP[aboutId]
+
+  useEffect(() => {
+    if (!policySlug) {
+      setPolicy(null)
+      return undefined
+    }
+    let alive = true
+    setLoadingPolicy(true)
+    api.policies
+      .getBySlug(policySlug)
+      .then((data) => {
+        if (alive) setPolicy(data?.content_markdown ? data : null)
+      })
+      .catch(() => {
+        if (alive) setPolicy(null)
+      })
+      .finally(() => {
+        if (alive) setLoadingPolicy(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [policySlug])
 
   const currentItem = ABOUT_MENU.find(item => item.id === aboutId)
 
@@ -42,7 +77,7 @@ export default function JournalAbout() {
         transition={{ duration: 0.4 }}
         className="prose prose-navy max-w-none"
       >
-        <h2 className="text-3xl font-black text-navy-950 mb-6">{currentItem?.label}</h2>
+        <h2 className="text-3xl font-black text-navy-950 mb-6">{policy?.title || currentItem?.label}</h2>
         
         {isJournalInfoTab ? (
           <div className="space-y-6 text-gray-600 leading-relaxed text-lg font-light">
@@ -50,25 +85,33 @@ export default function JournalAbout() {
               <p key={idx}>{p}</p>
             ))}
           </div>
-        ) : (
-          <>
-            <div className="bg-amber-50 border border-amber-100 rounded-2xl p-6 mb-8 text-amber-800">
+        ) : policySlug ? (
+          loadingPolicy ? (
+            <div className="py-10 flex justify-center">
+              <div className="w-7 h-7 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+            </div>
+          ) : policy ? (
+            <SafeMarkdown content={policy.content_markdown} />
+          ) : (
+            <div className="bg-amber-50 border border-amber-100 rounded-2xl p-6 text-amber-800">
               <h4 className="flex items-center gap-2 font-bold text-amber-900 mb-2">
-                <Info className="w-5 h-5" /> Content Coming Soon
+                <Info className="w-5 h-5" /> Policy Not Configured Yet
               </h4>
               <p className="text-sm leading-relaxed">
-                This is a placeholder for the <strong>{currentItem?.label}</strong> content for <em>{journal.title}</em>. 
-                In the future, this highly specific journal information will be loaded dynamically from our headless CMS.
+                The <strong>{currentItem?.label}</strong> policy has not been published in Admin Settings &amp; Policies yet.
               </p>
             </div>
-            
-            <p className="text-gray-600 leading-relaxed text-lg">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+          )
+        ) : (
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 text-gray-700 space-y-2">
+            <p className="text-sm leading-relaxed">
+              For inquiries regarding <strong>{journal.title}</strong>, please contact our editorial office at{' '}
+              <a href="mailto:support@scientrajournals.org" className="text-primary-600 font-semibold hover:underline">
+                support@scientrajournals.org
+              </a>{' '}
+              or visit our <Link to="/about/contact" className="text-primary-600 font-semibold hover:underline">Contact page</Link>.
             </p>
-            <p className="text-gray-600 leading-relaxed text-lg mt-4">
-              Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-            </p>
-          </>
+          </div>
         )}
       </motion.div>
     )

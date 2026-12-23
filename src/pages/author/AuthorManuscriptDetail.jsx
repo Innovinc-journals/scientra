@@ -246,11 +246,11 @@ export default function AuthorManuscriptDetail() {
           <div className="flex items-start gap-3">
             <UploadCloud className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-lg font-bold text-navy-950">Upload Revised Manuscript</h3>
+              <h3 className="text-lg font-bold text-navy-950">Upload Revised Manuscript with Comments</h3>
               <p className="text-xs text-gray-600 mt-0.5">
                 {manuscript.status === MANUSCRIPT_STATUS.CORRECTIONS_REQUESTED
-                  ? 'Screening corrections were requested. Uploading a revised file returns your manuscript to Awaiting Screening.'
-                  : 'Editor revisions were requested. Uploading a revised file returns your manuscript to your assigned editor.'}
+                  ? 'Screening corrections were requested. Uploading a revised file with your comments returns your manuscript to Awaiting Screening.'
+                  : 'Editor revisions were requested. Uploading a revised file with your comments returns your manuscript to your assigned editor.'}
               </p>
             </div>
           </div>
@@ -260,7 +260,7 @@ export default function AuthorManuscriptDetail() {
           <form onSubmit={handleRevisionSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-navy-900 mb-1.5">
-                Author Response / Summary of Changes * (10–10,000 characters)
+                Comments / Summary of Changes * (10–10,000 characters)
               </label>
               <textarea
                 required

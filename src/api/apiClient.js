@@ -3,6 +3,8 @@ import { http, cleanParams } from './http'
 import { downloadFromApi } from './download'
 
 const staticJournalMap = Object.fromEntries(JOURNALS.map((j) => [j.id, j]))
+const normalizeTitleKey = (t = '') => String(t).trim().toLowerCase()
+const staticJournalByTitle = Object.fromEntries(JOURNALS.map((j) => [normalizeTitleKey(j.title), j]))
 const staticArticleMap = Object.fromEntries(ARTICLES.map((a) => [a.id, a]))
 const staticCategoryMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 const journalTitleMap = Object.fromEntries(JOURNALS.map((j) => [j.id, j.title]))
@@ -37,11 +39,15 @@ export function adaptCategory(cat) {
 
 export function adaptJournal(journal) {
   if (!journal) return null
-  const fallback = staticJournalMap[journal.id] || {}
+  const fallback =
+    staticJournalMap[journal.id] ||
+    staticJournalByTitle[normalizeTitleKey(journal.title)] ||
+    {}
   const articleCount =
     journal.stats?.articles ??
     journal.articles_count ??
-    ARTICLES.filter((a) => a.journalId === journal.id).length ??
+    journal.article_count ??
+    ARTICLES.filter((a) => a.journalId === (journal.id || fallback.id)).length ??
     fallback.stats?.articles ??
     0
 
@@ -50,7 +56,12 @@ export function adaptJournal(journal) {
     journal.category ||
     staticCategoryMap[journal.category_id]?.name ||
     fallback.category ||
-    'General Science'
+    (journal.category_id
+      ? String(journal.category_id)
+          .split('-')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : 'General Science')
 
   const description = journal.description ?? fallback.description ?? ''
   const descriptionParagraphs =
@@ -621,5 +632,7 @@ export const api = {
       http.put(`/admin/policies/${encodeURIComponent(slug)}`, { title, content_markdown }).then((r) => r.data),
     createCategory: (body) => http.post('/admin/categories', body).then((r) => r.data),
     createJournal: (body) => http.post('/admin/journals', body).then((r) => r.data),
+    updateJournalIdentifiers: (journalId, body) =>
+      http.patch(`/admin/journals/${encodeURIComponent(journalId)}/identifiers`, body).then((r) => r.data),
   },
 }

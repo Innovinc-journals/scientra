@@ -10,15 +10,44 @@ export default function News() {
   const [selectedNews, setSelectedNews] = useState(null)
   const [visibleCount, setVisibleCount] = useState(6)
   const [allNews, setAllNews] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let alive = true
-    api.news
-      .getAll({ page_size: 100 })
-      .then((items) => {
-        if (alive) setAllNews(items)
+    setLoading(true)
+    Promise.all([
+      api.news.getAll({ page_size: 100 }),
+      api.journals.getAll({ page_size: 100 }),
+    ])
+      .then(([apiNews, journals]) => {
+        if (!alive) return
+        if (Array.isArray(apiNews) && apiNews.length > 0) {
+          setAllNews(apiNews)
+          return
+        }
+        // Fallback to journal-embedded announcements until /api/v1/news is populated
+        const compiled = (journals || []).reduce((acc, journal) => {
+          if (Array.isArray(journal.news) && journal.news.length > 0) {
+            const items = journal.news.map((item, idx) => ({
+              id: `${journal.id}-news-${idx}`,
+              title: item.title,
+              summary: item.summary,
+              image: item.image,
+              category: journal.category || 'General Science',
+              journalId: journal.id,
+              journalTitle: journal.title,
+              date: item.date || '13 Aug 2026',
+            }))
+            return [...acc, ...items]
+          }
+          return acc
+        }, [])
+        setAllNews(compiled)
       })
       .catch(() => {})
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
     return () => {
       alive = false
     }
@@ -77,75 +106,84 @@ export default function News() {
           ))}
         </div>
 
-        {/* News Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {displayedNews.map((news, idx) => (
-            <motion.div
-              key={news.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.5) }}
-            >
-              <button 
-                onClick={() => setSelectedNews(news)}
-                className="group block text-left w-full h-full"
-              >
-                <div className="bg-white rounded-2xl border border-gray-200/50 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)] hover:shadow-xl hover:border-primary-400/50 transition-all duration-300 flex flex-col h-full overflow-hidden">
-                  
-                  {/* Image */}
-                  <div className="h-52 overflow-hidden relative shrink-0 bg-gray-100">
-                    <img 
-                      src={news.image} 
-                      alt={news.title} 
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-                    />
-                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-md text-[10px] font-bold text-navy-900 uppercase tracking-widest flex items-center gap-1.5 shadow-sm">
-                      <Tag className="w-3 h-3 text-primary-600" /> {news.category}
-                    </div>
-                  </div>
-                  
-                  {/* Content */}
-                  <div className="p-6 flex flex-col flex-grow">
-                    <div className="flex items-center gap-1.5 text-gray-400 text-xs font-semibold mb-3">
-                      <Calendar className="w-3.5 h-3.5" /> {news.date}
-                    </div>
-                    
-                    <h3 className="font-bold text-navy-950 text-lg leading-snug mb-3 group-hover:text-primary-600 transition-colors line-clamp-3">
-                      {news.title}
-                    </h3>
-                    
-                    <p className="text-gray-500 text-sm leading-relaxed line-clamp-3 flex-grow">
-                      {news.summary}
-                    </p>
-                    
-                    <div className="mt-6 pt-4 border-t border-gray-100 flex items-center text-sm font-bold text-primary-600 group-hover:text-primary-700">
-                      Read Article <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                  
-                </div>
-              </button>
-            </motion.div>
-          ))}
-        </div>
+        {loading ? (
+          <div className="py-20 flex justify-center">
+            <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin" />
+          </div>
+        ) : (
+          <>
+            {/* News Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {displayedNews.map((news, idx) => (
+                <motion.div
+                  key={news.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.5) }}
+                >
+                  <button
+                    onClick={() => setSelectedNews(news)}
+                    className="group block text-left w-full h-full"
+                  >
+                    <div className="bg-white rounded-2xl border border-gray-200/50 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)] hover:shadow-xl hover:border-primary-400/50 transition-all duration-300 flex flex-col h-full overflow-hidden">
+                      {/* Image */}
+                      <div className="aspect-[16/10] w-full overflow-hidden relative shrink-0 bg-gradient-to-br from-navy-900 to-navy-950">
+                        <img
+                          src={news.image}
+                          alt={news.title}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-md text-[10px] font-bold text-navy-900 uppercase tracking-widest flex items-center gap-1.5 shadow-sm">
+                          <Tag className="w-3 h-3 text-primary-600" /> {news.category}
+                        </div>
+                      </div>
 
-        {/* Load More Button */}
-        {visibleCount < filteredNews.length && (
-          <div className="flex justify-center mt-12">
-            <Button 
-              onClick={() => setVisibleCount(prev => prev + 6)} 
-              variant="outline" 
-              className="rounded-full px-8 border-gray-300 text-gray-600 hover:bg-gray-50 h-9 text-sm font-bold shadow-sm hover:border-primary-500 hover:text-primary-600 transition-colors"
-            >
-              Load more news
-            </Button>
-          </div>
-        )}
-        
-        {filteredNews.length === 0 && (
-          <div className="text-center py-20 bg-white border border-gray-200/60 rounded-2xl max-w-md mx-auto">
-            <h3 className="text-lg font-bold text-gray-500">No news articles found in this category.</h3>
-          </div>
+                      {/* Content */}
+                      <div className="p-6 flex flex-col flex-grow">
+                        <div className="flex items-center gap-1.5 text-gray-400 text-xs font-semibold mb-3">
+                          <Calendar className="w-3.5 h-3.5" /> {news.date}
+                        </div>
+
+                        <h3 className="font-bold text-navy-950 text-lg leading-snug mb-3 group-hover:text-primary-600 transition-colors line-clamp-3">
+                          {news.title}
+                        </h3>
+
+                        <p className="text-gray-500 text-sm leading-relaxed line-clamp-3 flex-grow">
+                          {news.summary}
+                        </p>
+
+                        <div className="mt-6 pt-4 border-t border-gray-100 flex items-center text-sm font-bold text-primary-600 group-hover:text-primary-700">
+                          Read Article <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Load More Button */}
+            {visibleCount < filteredNews.length && (
+              <div className="flex justify-center mt-12">
+                <Button
+                  onClick={() => setVisibleCount(prev => prev + 6)}
+                  variant="outline"
+                  className="rounded-full px-8 border-gray-300 text-gray-600 hover:bg-gray-50 h-9 text-sm font-bold shadow-sm hover:border-primary-500 hover:text-primary-600 transition-colors"
+                >
+                  Load more news
+                </Button>
+              </div>
+            )}
+
+            {filteredNews.length === 0 && (
+              <div className="text-center py-20 bg-white border border-gray-200/60 rounded-2xl max-w-md mx-auto">
+                <h3 className="text-lg font-bold text-gray-500">No news articles found in this category.</h3>
+              </div>
+            )}
+          </>
         )}
 
       </section>
